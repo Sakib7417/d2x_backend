@@ -172,6 +172,17 @@ export class AdminController {
     }
   }
 
+  async impersonate(req: Request, res: Response, next: NextFunction) {
+    try {
+      const adminId = (req as any).user.userId;
+      const { userId } = req.params;
+      const result = await adminService.impersonate(adminId, userId);
+      res.status(200).json({ success: true, message: 'Impersonation started', data: result });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async giveReward(req: Request, res: Response, next: NextFunction) {
     try {
       const adminId = (req as any).user.userId;

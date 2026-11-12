@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "p2p_transfers" ADD COLUMN     "fee_amount" DECIMAL(20,8) NOT NULL DEFAULT 0,
+ADD COLUMN     "fee_percent" DOUBLE PRECISION NOT NULL DEFAULT 0;
