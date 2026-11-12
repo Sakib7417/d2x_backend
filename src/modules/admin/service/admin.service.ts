@@ -9,6 +9,7 @@ import { walletRepository } from '../../wallet/repository/wallet.repository';
 import { referralRepository } from '../../referral/repository/referral.repository';
 import { ledgerService } from '../../ledger/service/ledger.service';
 import { notificationService } from '../../notifications/service/notification.service';
+import { authService } from '../../auth/service/auth.service';
 import { ADMIN_ERRORS } from '../constants/admin.constants';
 import prisma from '../../../config/database';
 import {
@@ -198,6 +199,54 @@ export class AdminService {
     });
 
     return serializeAdminData(await userRepository.findById(userId));
+  }
+
+  /**
+   * Issue a fresh token pair for the target user so an admin can sign in as
+   * them without knowing their password. The impersonation is written to the
+   * audit log — it is the only record that ties the resulting session back to
+   * the admin who requested it.
+   */
+  async impersonate(adminId: string, targetUserId: string) {
+    const target = await prisma.user.findFirst({
+      where: { id: targetUserId, deletedAt: null },
+    });
+    if (!target) throw new NotFoundError(ADMIN_ERRORS.USER_NOT_FOUND);
+    if (target.role === 'ADMIN') {
+      throw new ForbiddenError(ADMIN_ERRORS.CANNOT_MODIFY_ADMIN);
+    }
+    if (target.status !== 'ACTIVE') {
+      throw new ForbiddenError('Cannot impersonate an inactive or suspended user');
+    }
+
+    const tokens = await authService.generateTokens(target);
+
+    await prisma.auditLog.create({
+      data: {
+        userId: adminId,
+        action: 'ADMIN_IMPERSONATE',
+        entity: 'User',
+        entityId: target.id,
+        changes: { email: target.email, name: target.name },
+      },
+    });
+
+    return {
+      user: {
+        id: target.id,
+        email: target.email,
+        name: target.name,
+        role: target.role,
+        referralCode: target.referralCode,
+        rank: target.rank,
+        autoTradeStatus: target.autoTradeStatus,
+        status: target.status,
+        govIdType: target.govIdType,
+        govIdUrl: target.govIdUrl,
+      },
+      tokens,
+      impersonated: true,
+    };
   }
 
   /**

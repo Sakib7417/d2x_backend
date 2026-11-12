@@ -24,6 +24,7 @@ router.get('/audit-logs', authenticate, authorize('ADMIN'), validateQuery(listQu
 router.get('/settings', authenticate, authorize('ADMIN'), validateQuery(listQuerySchema), adminController.listSettings.bind(adminController));
 router.post('/users/action', authenticate, authorize('ADMIN'), validateRequest(userActionSchema), adminController.manageUser.bind(adminController));
 router.post('/users/reward', authenticate, authorize('ADMIN'), validateRequest(giveRewardSchema), adminController.giveReward.bind(adminController));
+router.post('/users/:userId/impersonate', authenticate, authorize('ADMIN'), adminController.impersonate.bind(adminController));
 router.put('/users/:userId/rank', authenticate, authorize('ADMIN'), validateRequest(updateRankSchema), adminController.updateUserRank.bind(adminController));
 router.put('/config', authenticate, authorize('ADMIN'), validateRequest(updateConfigSchema), adminController.updateConfig.bind(adminController));
 router.get('/trade-schedule', authenticate, authorize('ADMIN'), adminController.getTradeSchedule.bind(adminController));

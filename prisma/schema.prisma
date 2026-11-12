@@ -54,6 +54,8 @@ model User {
   adminTickets            Ticket[]             @relation("AdminHandledTickets")
   tickets                 Ticket[]             @relation("UserTickets")
   trades                  Trade[]
+  p2pTransfersSent        P2PTransfer[]        @relation("P2PSent")
+  p2pTransfersReceived    P2PTransfer[]        @relation("P2PReceived")
   tradeExclusion        TradeExclusion?
   sponsor                 User?                @relation("SponsorReferrals", fields: [sponsorId], references: [id])
   referrals               User[]               @relation("SponsorReferrals")
@@ -534,6 +536,24 @@ model Ticket {
   @@map("tickets")
 }
 
+model P2PTransfer {
+  id         String     @id @default(uuid())
+  senderId   String     @map("sender_id")
+  receiverId String     @map("receiver_id")
+  walletType WalletType @map("wallet_type")
+  amount     Decimal    @db.Decimal(20, 8)
+  feeAmount  Decimal    @default(0) @map("fee_amount") @db.Decimal(20, 8)
+  feePercent Float      @default(0) @map("fee_percent")
+  createdAt  DateTime   @default(now())
+  sender     User       @relation("P2PSent", fields: [senderId], references: [id])
+  receiver   User       @relation("P2PReceived", fields: [receiverId], references: [id])
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([createdAt])
+  @@map("p2p_transfers")
+}
+
 model TicketMessage {
   id          String   @id @default(uuid())
   ticketId    String   @map("ticket_id")
@@ -581,6 +601,7 @@ enum LedgerType {
   TRADE_PROFIT
   ADMIN_COMMISSION
   COMPOUND_TRANSFER
+  P2P_TRANSFER
   WITHDRAWAL
   WITHDRAWAL_FEE
   PENALTY
@@ -602,6 +623,7 @@ enum ReferenceType {
   CYCLE
   WALLET
   AUTO_TRADE
+  P2P_TRANSFER
   SYSTEM
 }
 
@@ -667,6 +689,7 @@ enum NotificationType {
   REFERRAL
   RANK
   CYCLE
+  P2P_TRANSFER
   SYSTEM
   SECURITY
 }
